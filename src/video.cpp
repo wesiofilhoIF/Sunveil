@@ -1115,6 +1115,16 @@ namespace video {
     // We now have a new display name list, so reset the index back to 0
     current_display_index = 0;
 
+    // Prefer configured output_name whenever it is present in the current display list
+    if (!output_name.empty()) {
+      for (int x = 0; x < display_names.size(); ++x) {
+        if (display_names[x] == output_name) {
+          current_display_index = x;
+          return;
+        }
+      }
+    }
+
     if (current_display_name.empty()) {
       current_display_name = display_device::map_output_name(config::video.output_name);
     }
