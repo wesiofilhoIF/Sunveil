@@ -9,9 +9,8 @@ set(BOOST_COMPONENTS
         locale
         log
         program_options
-        system
 )
-# system is not used by Sunshine, but by Simple-Web-Server, added here for convenience
+# system is header-only in Boost >= 1.89, handled optionally below for Simple-Web-Server
 
 # algorithm, preprocessor, scope, and uuid are not used by Sunshine, but by libdisplaydevice, added here for convenience
 if(WIN32)
@@ -30,7 +29,10 @@ endif()
 if (CMAKE_VERSION VERSION_GREATER_EQUAL "3.30")
     cmake_policy(SET CMP0167 NEW)  # Get BoostConfig.cmake from upstream
 endif()
-find_package(Boost CONFIG ${BOOST_VERSION} EXACT COMPONENTS ${BOOST_COMPONENTS})
+find_package(Boost CONFIG ${BOOST_VERSION} COMPONENTS ${BOOST_COMPONENTS} OPTIONAL_COMPONENTS system)
+if(Boost_FOUND AND NOT TARGET Boost::system)
+    add_library(Boost::system INTERFACE IMPORTED)
+endif()
 if(NOT Boost_FOUND)
     message(STATUS "Boost v${BOOST_VERSION} package not found in the system. Falling back to FetchContent.")
     include(FetchContent)
@@ -48,7 +50,8 @@ if(NOT Boost_FOUND)
             crc
             format
             process
-            property_tree)
+            property_tree
+            system)
 
     set(BOOST_ENABLE_CMAKE ON)
 
