@@ -1115,6 +1115,16 @@ namespace video {
     // We now have a new display name list, so reset the index back to 0
     current_display_index = 0;
 
+    // Prefer configured output_name whenever it is present in the current display list
+    if (!output_name.empty()) {
+      for (int x = 0; x < display_names.size(); ++x) {
+        if (display_names[x] == output_name) {
+          current_display_index = x;
+          return;
+        }
+      }
+    }
+
     if (current_display_name.empty()) {
       current_display_name = display_device::map_output_name(config::video.output_name);
     }
@@ -1177,9 +1187,11 @@ namespace video {
     std::vector<std::string> display_names;
     int display_p = -1;
     std::shared_ptr<platf::display_t> disp;
+#ifdef _WIN32
     if (!proc::proc.display_name.empty()) {
       disp = platf::display(encoder.platform_formats->dev_type, proc::proc.display_name, capture_ctxs.front().config);
     }
+#endif
     if (!disp) {
       // Get all the monitor names now, rather than at boot, to
       // get the most up-to-date list available monitors
@@ -2534,7 +2546,22 @@ namespace video {
   }
 
   bool validate_encoder(encoder_t &encoder, bool expect_failure) {
-    const auto output_name {display_device::map_output_name(config::video.output_name)};
+    auto output_name {display_device::map_output_name(config::video.output_name)};
+    if (!output_name.empty()) {
+      auto avail_displays = platf::display_names(encoder.platform_formats->dev_type);
+      if (!avail_displays.empty()) {
+        bool found = false;
+        for (const auto &d : avail_displays) {
+          if (d == output_name) {
+            found = true;
+            break;
+          }
+        }
+        if (!found) {
+          output_name = avail_displays.front();
+        }
+      }
+    }
     std::shared_ptr<platf::display_t> disp;
 
     BOOST_LOG(info) << "Trying encoder ["sv << encoder.name << ']';

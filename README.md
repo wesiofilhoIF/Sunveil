@@ -1,6 +1,8 @@
-# Apollo
+# Sunveil
 
-Apollo is a self-hosted desktop stream host for [Artemis(Moonlight Noir)](https://github.com/ClassicOldSong/moonlight-android). Offering low latency, native client resolution, cloud gaming server capabilities with support for AMD, Intel, and Nvidia GPUs for hardware encoding. Software encoding is also available. A web UI is provided to allow configuration and client pairing from your favorite web browser. Pair from the local server or any mobile device.
+Sunveil is a fork of [Apollo](https://github.com/ClassicOldSong/Apollo) with Linux Wayland/KMS fixes (live capture reinitialization on display topology switches, DRM virtual output support) and build updates for newer toolchains (Boost >= 1.89, OpenSSL 4.1).
+
+Upstream Apollo is a self-hosted desktop stream host for [Artemis(Moonlight Noir)](https://github.com/ClassicOldSong/moonlight-android). Offering low latency, native client resolution, cloud gaming server capabilities with support for AMD, Intel, and Nvidia GPUs for hardware encoding. Software encoding is also available. A web UI is provided to allow configuration and client pairing from your favorite web browser. Pair from the local server or any mobile device.
 
 Major features:
 
@@ -14,7 +16,7 @@ Major features:
 
 Refer to LizardByte's documentation hosted on [Read the Docs](https://docs.lizardbyte.dev/projects/sunshine) for now.
 
-Currently Virtual Display support is Windows only, Linux support is planned and will be implemented in the future.
+Native SudoVDA virtual display support targets Windows; on Linux, KMS capture handles external DRM/EDID virtual outputs and live display topology switches without dropping active streams.
 
 ## About Permission System
 

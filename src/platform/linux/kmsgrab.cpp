@@ -1049,12 +1049,44 @@ namespace platf {
         plane_t plane = drmModeGetPlane(card.fd.el, plane_id);
         frame_timestamp = std::chrono::steady_clock::now();
 
+        if (!plane || !plane->fb_id) {
+          if (++missing_fb_streak >= 3) {
+            BOOST_LOG(info) << "Reinitializing capture after plane ["sv << plane_id << "] lost framebuffer"sv;
+            return capture_e::reinit;
+          }
+          return capture_e::timeout;
+        }
+
+        if (crtc_id && plane->crtc_id != static_cast<uint32_t>(crtc_id)) {
+          BOOST_LOG(info) << "Reinitializing capture after plane CRTC changed"sv;
+          return capture_e::reinit;
+        }
+
+        if (connector_id && (++crtc_check_ticks >= 15)) {
+          crtc_check_ticks = 0;
+          util::safe_ptr<drmModeConnector, drmModeFreeConnector> conn {drmModeGetConnector(card.fd.el, *connector_id)};
+          if (!conn || conn->connection != DRM_MODE_CONNECTED || !conn->encoder_id) {
+            BOOST_LOG(info) << "Reinitializing capture after connector ["sv << *connector_id << "] disconnected"sv;
+            return capture_e::reinit;
+          }
+          encoder_t enc {drmModeGetEncoder(card.fd.el, conn->encoder_id)};
+          if (!enc || enc->crtc_id != static_cast<uint32_t>(crtc_id)) {
+            BOOST_LOG(info) << "Reinitializing capture after connector ["sv << *connector_id << "] migrated CRTC"sv;
+            return capture_e::reinit;
+          }
+        }
+
         auto fb = card.fb(plane.get());
         if (!fb) {
+          if (++missing_fb_streak >= 3) {
+            BOOST_LOG(info) << "Reinitializing capture after failing to get drm fb"sv;
+            return capture_e::reinit;
+          }
           // This can happen if the display is being reconfigured while streaming
           BOOST_LOG(warning) << "Couldn't get drm fb for plane ["sv << plane->fb_id << "]: "sv << strerror(errno);
           return capture_e::timeout;
         }
+        missing_fb_streak = 0;
 
         if (!fb->handles[0]) {
           BOOST_LOG(error) << "Couldn't get handle for DRM Framebuffer ["sv << plane->fb_id << "]: Probably not permitted"sv;
@@ -1113,6 +1145,9 @@ namespace platf {
 
       std::optional<uint32_t> connector_id;
       std::optional<uint64_t> hdr_metadata_blob_id;
+
+      int missing_fb_streak = 0;
+      int crtc_check_ticks = 0;
 
       int cursor_plane_id;
       cursor_t captured_cursor {};

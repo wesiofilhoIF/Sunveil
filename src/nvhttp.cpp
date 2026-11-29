@@ -937,6 +937,10 @@ namespace nvhttp {
       } else {
         tree.put("root.VirtualDisplayDriverReady", true);
       }
+    #else
+      // Allow Linux hosts using external DRM/EDID virtual outputs to advertise virtual display support
+      tree.put("root.VirtualDisplayCapable", true);
+      tree.put("root.VirtualDisplayDriverReady", true);
     #endif
     } else {
       tree.put("root.mac", "00:00:00:00:00:00");
